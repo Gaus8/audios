@@ -1,0 +1,13 @@
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/
+transcripts/*.wav
+transcripts/*.m4a
+transcripts/*.mp3
+.DS_Store
+*.log
+.env
