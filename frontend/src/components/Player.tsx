@@ -7,7 +7,7 @@ type Props = {
   onTimeUpdate: (t: number) => void
 }
 
-const SPEEDS = [1, 1.25, 1.5, 1.75, 2]
+const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
 
 export function Player({ audioUrl, seekTo, onTimeUpdate }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null)

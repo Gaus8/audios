@@ -18,9 +18,15 @@ FFMPEG_CANDIDATES = [
     ),
 ]
 
-# "base" = más rápido que "small", buena calidad en español de radio
-# "tiny" = aún más rápido, menos preciso
-WHISPER_MODEL = "base"
+# small = buen equilibrio precisión/velocidad en español de radio (GPU)
+# base = más rápido, menos preciso | medium = más preciso, más lento
+WHISPER_MODEL = "small"
 WHISPER_DEVICE = "cuda"
 WHISPER_COMPUTE = "float16"
-WHISPER_BEAM_SIZE = 1  # 1 = más rápido; 5 = más preciso/lento
+WHISPER_BEAM_SIZE = 5  # más precisión en locución
+# True = salta música/silencio (tú omites eso a mano; además va más rápido)
+WHISPER_VAD_FILTER = True
+WHISPER_INITIAL_PROMPT = (
+    "Emisora de radio en español de Colombia. Noticias y locución. "
+    "Nombres propios, lugares, alcaldías, gobernaciones y marcas."
+)

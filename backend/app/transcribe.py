@@ -6,19 +6,27 @@ from typing import Any
 
 import soundfile as sf
 
-from .config import WHISPER_BEAM_SIZE, WHISPER_COMPUTE, WHISPER_DEVICE, WHISPER_MODEL
+from .config import (
+    WHISPER_BEAM_SIZE,
+    WHISPER_COMPUTE,
+    WHISPER_DEVICE,
+    WHISPER_INITIAL_PROMPT,
+    WHISPER_MODEL,
+    WHISPER_VAD_FILTER,
+)
 from .cuda_setup import setup_cuda_dlls
 from .ffmpeg_util import to_wav_16k_mono
 
 _model = None
+_model_name: str | None = None
 _model_lock = threading.Lock()
 _device_in_use = "cpu"
 
 
 def get_model():
-    global _model, _device_in_use
+    global _model, _model_name, _device_in_use
     with _model_lock:
-        if _model is None:
+        if _model is None or _model_name != WHISPER_MODEL:
             setup_cuda_dlls()
             from faster_whisper import WhisperModel
 
@@ -30,6 +38,7 @@ def get_model():
             except Exception:
                 _model = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
                 _device_in_use = "cpu"
+            _model_name = WHISPER_MODEL
         return _model
 
 
@@ -49,13 +58,24 @@ def transcribe_file(src: Path, wav_path: Path) -> dict[str, Any]:
         audio = audio.mean(axis=1)
 
     model = get_model()
-    segments_iter, info = model.transcribe(
-        audio,
-        language="es",
-        vad_filter=True,
-        beam_size=WHISPER_BEAM_SIZE,
-        condition_on_previous_text=False,  # más rápido, menos bucles
-    )
+    kwargs: dict[str, Any] = {
+        "language": "es",
+        "vad_filter": WHISPER_VAD_FILTER,
+        "beam_size": WHISPER_BEAM_SIZE,
+        "temperature": 0.0,
+        "condition_on_previous_text": True,
+        "initial_prompt": WHISPER_INITIAL_PROMPT,
+        "word_timestamps": False,
+    }
+    if WHISPER_VAD_FILTER:
+        kwargs["vad_parameters"] = {
+            "threshold": 0.45,
+            "min_speech_duration_ms": 250,
+            "min_silence_duration_ms": 700,
+            "speech_pad_ms": 400,
+        }
+
+    segments_iter, info = model.transcribe(audio, **kwargs)
 
     segments: list[dict[str, Any]] = []
     for seg in segments_iter:

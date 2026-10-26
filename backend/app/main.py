@@ -157,6 +157,22 @@ def get_job(job_id: str):
     return _public_job(_job_or_404(job_id))
 
 
+@app.delete("/api/jobs/{job_id}")
+def delete_job(job_id: str):
+    job = _job_or_404(job_id)
+    for key in ("src_path", "wav_path"):
+        path = Path(job.get(key) or "")
+        if path.is_file():
+            path.unlink(missing_ok=True)
+    meta = OUTPUTS / f"{job_id}.json"
+    meta.unlink(missing_ok=True)
+    for export in EXPORTS.glob(f"{job_id}_*"):
+        if export.is_file():
+            export.unlink(missing_ok=True)
+    JOBS.pop(job_id, None)
+    return {"ok": True, "id": job_id}
+
+
 @app.get("/api/jobs/{job_id}/audio")
 def get_audio(job_id: str):
     job = _job_or_404(job_id)

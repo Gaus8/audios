@@ -41,6 +41,10 @@ export async function getJob(id: string): Promise<Job> {
   return data
 }
 
+export async function deleteJob(id: string): Promise<void> {
+  await axios.delete(`/api/jobs/${id}`)
+}
+
 export async function transcribeFile(
   file: File,
   station: string,

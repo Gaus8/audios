@@ -20,10 +20,13 @@ App local estilo TurboScribe: subes un bloque de emisora, obtienes texto con tim
 
 Abre http://localhost:5173
 
-## Velocidad
+## Calidad / velocidad
 
-- Modelo: `base` (rápido, buen español)
-- GPU: RTX (CUDA)
-- Beam size: 1
+Por defecto en `backend/app/config.py`:
 
-Para más precisión (más lento): en `backend/app/config.py` cambia `WHISPER_MODEL = "small"` y `WHISPER_BEAM_SIZE = 5`.
+- Modelo: `small` (mejor español que `base`, aún rápido en GPU)
+- Beam size: `5`
+- VAD: activado (salta música/silencio; tú cortas comerciales a mano)
+
+Si quieres más velocidad: `WHISPER_MODEL = "base"` y `WHISPER_BEAM_SIZE = 1`.  
+Si quieres máxima precisión: `WHISPER_MODEL = "medium"`.

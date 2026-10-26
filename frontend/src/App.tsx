@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Download, FileAudio, Loader2, Search, Upload } from 'lucide-react'
-import { getJob, listJobs, transcribeFile, type Job, type JobListItem } from './api'
+import { Download, FileAudio, Loader2, Search, Trash2, Upload } from 'lucide-react'
+import { deleteJob, getJob, listJobs, transcribeFile, type Job, type JobListItem } from './api'
 import { Player } from './components/Player'
 
 export default function App() {
@@ -17,13 +17,18 @@ export default function App() {
   const refreshJobs = useCallback(async () => {
     try {
       setJobs(await listJobs())
+      setError((prev) => (prev?.startsWith('Backend') ? null : prev))
     } catch {
-      /* backend starting */
+      setError('Backend no conectado. Ejecuta start-backend.ps1 en otra terminal.')
     }
   }, [])
 
   useEffect(() => {
     void refreshJobs()
+    const id = window.setInterval(() => {
+      void refreshJobs()
+    }, 4000)
+    return () => window.clearInterval(id)
   }, [refreshJobs])
 
   const filtered = useMemo(() => {
@@ -65,6 +70,23 @@ export default function App() {
       if (data.station) setStation(data.station)
     } catch (e: unknown) {
       setError((e as { message?: string })?.message || 'No se pudo cargar')
+    }
+  }
+
+  async function handleDelete(id: string, filename: string) {
+    if (!window.confirm(`¿Eliminar “${filename}” y sus archivos del disco?`)) return
+    setError(null)
+    try {
+      await deleteJob(id)
+      if (job?.id === id) {
+        setJob(null)
+        setCurrentTime(0)
+        setSeekTo(null)
+        setQuery('')
+      }
+      await refreshJobs()
+    } catch (e: unknown) {
+      setError((e as { message?: string })?.message || 'No se pudo eliminar')
     }
   }
 
@@ -125,15 +147,28 @@ export default function App() {
           <h3>Recientes</h3>
           {jobs.length === 0 && <p className="muted">Sin archivos</p>}
           {jobs.map((j) => (
-            <button
-              key={j.id}
-              type="button"
-              className={`recent-btn ${job?.id === j.id ? 'active' : ''}`}
-              onClick={() => void handleSelect(j.id)}
-            >
-              <FileAudio size={16} />
-              <span>{j.filename}</span>
-            </button>
+            <div key={j.id} className={`recent-row ${job?.id === j.id ? 'active' : ''}`}>
+              <button
+                type="button"
+                className="recent-btn"
+                onClick={() => void handleSelect(j.id)}
+              >
+                <FileAudio size={16} />
+                <span>{j.filename}</span>
+              </button>
+              <button
+                type="button"
+                className="icon-del"
+                title="Eliminar audio"
+                aria-label={`Eliminar ${j.filename}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void handleDelete(j.id, j.filename)
+                }}
+              >
+                <Trash2 size={15} />
+              </button>
+            </div>
           ))}
         </div>
       </aside>
@@ -170,6 +205,14 @@ export default function App() {
                   <Download size={16} />
                   TXT
                 </a>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={() => void handleDelete(job.id, job.filename)}
+                >
+                  <Trash2 size={16} />
+                  Eliminar
+                </button>
               </div>
             </header>
 
