@@ -1,27 +1,29 @@
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
-
-from .config import FFMPEG_CANDIDATES
-
+from typing import Literal
 
 def find_ffmpeg() -> str:
     which = shutil.which("ffmpeg")
     if which:
         return which
-    for candidate in FFMPEG_CANDIDATES:
-        if candidate.exists():
-            return str(candidate)
-    raise RuntimeError(
-        "FFmpeg no encontrado. Instálalo o agrega ffmpeg.exe al PATH."
-    )
+
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if os.name == "nt" and local_app_data:
+        packages = Path(local_app_data) / "Microsoft" / "WinGet" / "Packages"
+        for candidate in packages.glob("Gyan.FFmpeg*/*/bin/ffmpeg.exe"):
+            if candidate.is_file():
+                return str(candidate)
+
+    raise RuntimeError("FFmpeg no encontrado. Instálalo y agrega su carpeta al PATH.")
 
 
 def run_ffmpeg(args: list[str]) -> None:
-    cmd = [find_ffmpeg(), "-y", *args]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    cmd = [find_ffmpeg(), "-nostdin", "-v", "error", "-y", *args]
+    result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise RuntimeError(result.stderr[-2000:] or "Error de FFmpeg")
 
@@ -32,6 +34,8 @@ def to_wav_16k_mono(src: Path, dst: Path) -> Path:
         [
             "-i",
             str(src),
+            "-map",
+            "0:a:0",
             "-ar",
             "16000",
             "-ac",
@@ -61,6 +65,28 @@ def cut_audio(src: Path, dst: Path, start: float, end: float) -> Path:
         ]
     )
     return dst
+
+
+def render_audio_clip(
+    src: Path,
+    dst: Path,
+    start: float,
+    end: float,
+    format: Literal["mp3", "wav"],
+    fade_in: float,
+    fade_out: float,
+) -> None:
+    duration = end - start
+    filters = []
+    if fade_in:
+        filters.append(f"afade=t=in:st=0:d={fade_in:.3f}")
+    if fade_out:
+        filters.append(f"afade=t=out:st={duration - fade_out:.3f}:d={fade_out:.3f}")
+    codec = ["-c:a", "libmp3lame", "-q:a", "2"] if format == "mp3" else ["-c:a", "pcm_s16le"]
+    args = ["-ss", f"{start:.3f}", "-i", str(src), "-map", "0:a:0", "-t", f"{duration:.3f}"]
+    if filters:
+        args.extend(["-af", ",".join(filters)])
+    run_ffmpeg([*args, *codec, str(dst)])
 
 
 def export_audio(src: Path, dst: Path, start: float | None = None, end: float | None = None) -> Path:

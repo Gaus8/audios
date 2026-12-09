@@ -2,9 +2,12 @@ fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
 python-multipart>=0.0.12
 faster-whisper>=1.1.0
+sherpa-onnx>=2.0.3,<3
 soundfile>=0.12.1
 numpy>=1.26.0
 pydantic>=2.9.0
+python-docx>=1.2.0
+reportlab>=4.0.0
 nvidia-cublas-cu12
 nvidia-cudnn-cu12
 nvidia-cuda-runtime-cu12

@@ -10,23 +10,19 @@ WAV_CACHE = DATA / "wav"
 for path in (UPLOADS, OUTPUTS, EXPORTS, WAV_CACHE):
     path.mkdir(parents=True, exist_ok=True)
 
-FFMPEG_CANDIDATES = [
-    Path(
-        r"C:\Users\ASUS_TUF\AppData\Local\Microsoft\WinGet\Packages"
-        r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe"
-        r"\ffmpeg-9.0.2-full_build\bin\ffmpeg.exe"
-    ),
-]
-
-# small = buen equilibrio precisión/velocidad en español de radio (GPU)
-# base = más rápido, menos preciso | medium = más preciso, más lento
+# small = modelo ligero que ya funcionaba en esta máquina
+# medium / large-v3 = más precisos, pero tardan más en cargar y consumen más recursos
 WHISPER_MODEL = "small"
 WHISPER_DEVICE = "cuda"
+# float16 = mejor calidad; si no hay VRAM, el código cae a int8_float16
 WHISPER_COMPUTE = "float16"
-WHISPER_BEAM_SIZE = 5  # más precisión en locución
+WHISPER_BEAM_SIZE = 5
 # True = salta música/silencio (tú omites eso a mano; además va más rápido)
 WHISPER_VAD_FILTER = True
 WHISPER_INITIAL_PROMPT = (
-    "Emisora de radio en español de Colombia. Noticias y locución. "
-    "Nombres propios, lugares, alcaldías, gobernaciones y marcas."
+    "Transcripción literal de radio colombiana en español. "
+    "Cartagena, Bolívar, Atlántico, Sucre, Córdoba. "
+    "Alcaldía, gobernación, concejo, procuraduría, fiscalía, policía, "
+    "hospital, avenida, barrio, corregimiento. "
+    "Mantener nombres propios, cifras, horas y marcas tal cual se escuchan."
 )
